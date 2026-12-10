@@ -1,10 +1,18 @@
 // In-memory todo store. Data resets when the process restarts (demo app).
+export const FILTERS = ["all", "active", "done"];
+
 export function createStore() {
   const items = [];
   let nextId = 1;
   return {
-    list() {
-      return items.map((t) => ({ ...t }));
+    list(filter = "all") {
+      if (!FILTERS.includes(filter)) throw new Error("invalid filter");
+      return items
+        .filter((t) => filter === "all" || (filter === "done") === t.done)
+        .map((t) => ({ ...t }));
+    },
+    remaining() {
+      return items.filter((t) => !t.done).length;
     },
     add(title) {
       const clean = String(title ?? "").trim();

@@ -1,4 +1,4 @@
-import { createStore } from "./todos.js";
+import { createStore, FILTERS } from "./todos.js";
 import { renderPage } from "./page.js";
 
 function json(res, status, body) {
@@ -15,6 +15,8 @@ async function readJSON(req) {
   return raw ? JSON.parse(raw) : {};
 }
 
+const parseFilter = (url) => url.searchParams.get("filter") ?? "all";
+
 // createApp returns the request handler; tests call it through a real http.Server.
 export function createApp({ version = "dev", store = createStore() } = {}) {
   const startedAt = new Date().toISOString();
@@ -23,7 +25,7 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
     try {
       if (req.method === "GET" && url.pathname === "/healthz") return json(res, 200, { ok: true });
       if (req.method === "GET" && url.pathname === "/api/version") return json(res, 200, { sha: version, startedAt });
-      if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, store.list());
+      if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, store.list(parseFilter(url)));
       if (req.method === "POST" && url.pathname === "/api/todos") {
         const body = await readJSON(req);
         return json(res, 201, store.add(body.title));
@@ -36,7 +38,9 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
       }
       if (req.method === "GET" && url.pathname === "/") {
         res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-        return res.end(renderPage({ todos: store.list(), version }));
+        const f = parseFilter(url);
+        const filter = FILTERS.includes(f) ? f : "all";
+        return res.end(renderPage({ todos: store.list(filter), filter, remaining: store.remaining(), version }));
       }
       return json(res, 404, { error: "not found" });
     } catch (e) {
