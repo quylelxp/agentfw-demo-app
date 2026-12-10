@@ -13,9 +13,10 @@ feature workflow:
 4. **tester** verifies it against the design; failures go back to the implementer (at most 2 rounds, then a human).
    If the tester pushes tests, the reviewer reviews again.
 5. The platform merges the approved commit and the **deployer** ships it to the demo environment, smoke-tests it,
-   and rolls back on failure.
+   and rolls back on failure. A successful deploy closes the issue.
 
-Progress is reported as comments on the issue. Demo environment: http://172.16.19.15:8090 (office network).
+Progress is reported as comments on the issue. `main` only accepts pull requests whose head has a passing
+`agentfw/review` check (the reviewer agent's approval). The repo admin can bypass this when merging a PR; nobody can push to `main` directly.
 
 ```sh
 npm test
