@@ -16,7 +16,7 @@ feature workflow:
    and rolls back on failure. A successful deploy closes the issue.
 
 Progress is reported as comments on the issue. `main` only accepts pull requests whose head has a passing
-`agentfw/review` check (the reviewer agent's approval), for agents and humans alike.
+`agentfw/review` check (the reviewer agent's approval). The repo admin can bypass this when merging a PR; nobody can push to `main` directly.
 
 ```sh
 npm test
