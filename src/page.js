@@ -9,7 +9,13 @@ function versionHtml(version) {
   return esc(version);
 }
 
-export function renderPage({ todos, version }) {
+const FILTER_LINKS = [["all", "All"], ["active", "Active"], ["done", "Done"]];
+
+export function renderPage({ todos, filter = "all", remaining, version }) {
+  const left = remaining ?? todos.filter((t) => !t.done).length;
+  const count = `${left} ${left === 1 ? "item" : "items"} left`;
+  const nav = FILTER_LINKS.map(([f, label]) =>
+    `<a href="/?filter=${esc(f)}"${f === filter ? ' class="selected" aria-current="true"' : ""}>${label}</a>`).join(" ");
   const rows = todos
     .map((t) => `<li class="${t.done ? "done" : ""}"><label><input type="checkbox" data-id="${t.id}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label></li>`)
     .join("\n");
@@ -28,12 +34,17 @@ export function renderPage({ todos, version }) {
   ul { list-style: none; padding: 0; }
   li { padding: .5rem 0; border-bottom: 1px solid #ddd; }
   li.done label { text-decoration: line-through; color: #888; }
+  #filters { margin-bottom: .5rem; }
+  #filters a { margin-right: .75rem; color: #555; text-decoration: none; }
+  #filters a.selected { font-weight: bold; color: #1d1d1f; background: #e4e4e8; padding: .1rem .4rem; border-radius: 4px; }
   footer { margin-top: 2rem; font-size: .8rem; color: #888; }
 </style>
 </head>
 <body>
 <h1>Team todos</h1>
 <form id="add"><input type="text" name="title" placeholder="What needs doing?" required maxlength="200"><button>Add</button></form>
+<p id="count">${count}</p>
+<nav id="filters">${nav}</nav>
 <ul id="list">
 ${rows}
 </ul>
