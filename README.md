@@ -16,7 +16,7 @@ feature workflow:
    and rolls back on failure. A successful deploy closes the issue.
 
 Progress is reported as comments on the issue. `main` only accepts pull requests whose head has a passing
-`agentfw/review` check (the reviewer agent's approval), for agents and humans alike. Demo environment: http://172.16.19.15:8090 (office network).
+`agentfw/review` check (the reviewer agent's approval), for agents and humans alike.
 
 ```sh
 npm test
