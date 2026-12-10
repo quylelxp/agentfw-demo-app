@@ -1,5 +1,14 @@
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
+const COMMIT_URL = "https://github.com/quylelxp/agentfw-demo-app/commit/";
+
+function versionHtml(version) {
+  if (/^[0-9a-f]{7,40}$/i.test(version)) {
+    return `<a href="${COMMIT_URL}${esc(version)}" rel="noopener">${esc(version.slice(0, 7))}</a>`;
+  }
+  return esc(version);
+}
+
 export function renderPage({ todos, version }) {
   const rows = todos
     .map((t) => `<li class="${t.done ? "done" : ""}"><label><input type="checkbox" data-id="${t.id}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label></li>`)
@@ -28,7 +37,7 @@ export function renderPage({ todos, version }) {
 <ul id="list">
 ${rows}
 </ul>
-<footer>version ${esc(version)}</footer>
+<footer>version ${versionHtml(version)}</footer>
 <script>
   document.getElementById("add").addEventListener("submit", async (e) => {
     e.preventDefault();
