@@ -1,0 +1,19 @@
+# agentfw-demo-app
+
+Target app for the agent framework PoC ([quylelxp/agentfw-poc](https://github.com/quylelxp/agentfw-poc)).
+
+Open an issue with a product requirement and add the label **`agentfw:feature`**. The platform then runs the
+feature workflow:
+
+1. **architect** writes a technical design and opens a `TD:` pull request. Review it: comment to ask for
+   changes, **merge it (or comment `/approve`)** to continue.
+2. **implementer** opens the implementation PR.
+3. **tester** verifies it against the design; failures go back to the implementer (at most 2 rounds, then a human).
+4. The platform merges the PR and the **deployer** ships it to the demo environment, smoke-tests it, and rolls back on failure.
+
+Progress is reported as comments on the issue. Demo environment: http://172.16.19.15:8090 (office network).
+
+```sh
+npm test
+PORT=8080 npm start
+```
