@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { createApp } from "../src/app.js";
-import { createStore } from "../src/todos.js";
+import { createApp } from "../../src/api/app.js";
+import { createStore } from "../../src/api/todos.js";
 
 function seeded() {
   const s = createStore();
@@ -62,26 +62,4 @@ test("api: q filters, combines with filter, empty q, too long", () =>
     const r = await get("/api/todos?q=" + "x".repeat(101));
     assert.equal(r.status, 400);
     assert.deepEqual(await r.json(), { error: "search is too long (max 100)" });
-  }));
-
-test("page: search lists matches and escapes q", () =>
-  withServer(async (base) => {
-    const html = await (await fetch(base + "/?q=Foo")).text();
-    assert.ok(html.includes('value="Foo"'));
-    const m = await (await fetch(base + "/?q=milk")).text();
-    assert.ok(m.includes("Buy Milk") && m.includes("milkman") && !m.includes("write docs"));
-    const x = await (await fetch(base + "/?q=" + encodeURIComponent('"><script>'))).text();
-    assert.ok(!x.includes('"><script>'));
-    assert.ok(x.includes("&#34;"));
-    const long = await fetch(base + "/?q=" + "a".repeat(150));
-    assert.equal(long.status, 200);
-  }));
-
-test("page: filter links keep q, form keeps filter", () =>
-  withServer(async (base) => {
-    const html = await (await fetch(base + "/?q=foo&filter=done")).text();
-    assert.ok(html.includes("q=foo"));
-    assert.ok(html.includes('<input type="hidden" name="filter" value="done">'));
-    const d = await (await fetch(base + "/")).text();
-    assert.ok(!d.includes('type="hidden"'));
   }));

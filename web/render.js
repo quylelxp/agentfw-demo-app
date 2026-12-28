@@ -1,0 +1,43 @@
+// Pure render functions: data in, HTML string out. No DOM access, so tests run them under Node.
+export const FILTERS = [["all", "All"], ["active", "Active"], ["done", "Done"]];
+export const MAX_QUERY = 100;
+const COMMIT_URL = "https://github.com/quylelxp/agentfw-demo-app/commit/";
+
+export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+// View state from the page URL: unknown filters fall back to "all", the search is trimmed and capped.
+export function parseView(search) {
+  const p = new URLSearchParams(search);
+  const f = p.get("filter") ?? "all";
+  return {
+    filter: FILTERS.some(([k]) => k === f) ? f : "all",
+    q: (p.get("q") ?? "").trim().slice(0, MAX_QUERY),
+  };
+}
+
+export function viewHref({ filter, q }) {
+  return `?filter=${filter}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
+}
+
+export function renderCount(remaining) {
+  return `${remaining} ${remaining === 1 ? "item" : "items"} left`;
+}
+
+export function renderFilters(view) {
+  return FILTERS.map(([f, label]) =>
+    `<a href="${esc(viewHref({ ...view, filter: f }))}"${f === view.filter ? ' class="selected" aria-current="true"' : ""}>${label}</a>`).join(" ");
+}
+
+export function renderTodos(todos) {
+  if (!todos.length) return `<li class="empty">Nothing here.</li>`;
+  return todos
+    .map((t) => `<li class="${t.done ? "done" : ""}"><label><input type="checkbox" data-id="${Number(t.id)}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label></li>`)
+    .join("\n");
+}
+
+export function renderVersion(version) {
+  if (/^[0-9a-f]{7,40}$/i.test(version)) {
+    return `<a href="${COMMIT_URL}${esc(version)}" rel="noopener">${esc(version.slice(0, 7))}</a>`;
+  }
+  return esc(version);
+}
