@@ -1,5 +1,14 @@
-import { createStore, FILTERS, MAX_QUERY } from "./todos.js";
-import { renderPage } from "./page.js";
+import { readFile } from "node:fs/promises";
+import { createStore } from "./todos.js";
+
+const WEB_DIR = new URL("../../web/", import.meta.url);
+// The frontend is static: these files are all the backend serves outside /api and /healthz.
+const STATIC = {
+  "/": ["index.html", "text/html; charset=utf-8"],
+  "/main.js": ["main.js", "text/javascript; charset=utf-8"],
+  "/render.js": ["render.js", "text/javascript; charset=utf-8"],
+  "/style.css": ["style.css", "text/css; charset=utf-8"],
+};
 
 function json(res, status, body) {
   res.writeHead(status, { "content-type": "application/json" });
@@ -26,6 +35,7 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
     try {
       if (req.method === "GET" && url.pathname === "/healthz") return json(res, 200, { ok: true });
       if (req.method === "GET" && url.pathname === "/api/version") return json(res, 200, { sha: version, startedAt });
+      if (req.method === "GET" && url.pathname === "/api/stats") return json(res, 200, store.stats());
       if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, store.list(parseFilter(url), parseQuery(url)));
       if (req.method === "POST" && url.pathname === "/api/todos") {
         const body = await readJSON(req);
@@ -37,12 +47,10 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
         const item = store.setDone(Number(m[1]), body.done);
         return item ? json(res, 200, item) : json(res, 404, { error: "not found" });
       }
-      if (req.method === "GET" && url.pathname === "/") {
-        res.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-        const f = parseFilter(url);
-        const filter = FILTERS.includes(f) ? f : "all";
-        const q = parseQuery(url).trim().slice(0, MAX_QUERY);
-        return res.end(renderPage({ todos: store.list(filter, q), filter, q, remaining: store.remaining(), version }));
+      const file = req.method === "GET" && STATIC[url.pathname];
+      if (file) {
+        res.writeHead(200, { "content-type": file[1] });
+        return res.end(await readFile(new URL(file[0], WEB_DIR)));
       }
       return json(res, 404, { error: "not found" });
     } catch (e) {

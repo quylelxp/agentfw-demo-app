@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { createApp } from "../src/app.js";
-import { createStore } from "../src/todos.js";
+import { createApp } from "../../src/api/app.js";
+import { createStore } from "../../src/api/todos.js";
 
 async function withServer(fn) {
   const server = createServer(createApp({ version: "test-sha" }));
@@ -33,15 +33,14 @@ test("health and version endpoints", () =>
     assert.equal(v.sha, "test-sha");
   }));
 
-test("todo API round trip and page render", () =>
+test("todo API round trip", () =>
   withServer(async (base) => {
     const created = await fetch(`${base}/api/todos`, { method: "POST", body: JSON.stringify({ title: "<b>ship</b>" }) });
     assert.equal(created.status, 201);
     const { id } = await created.json();
     const patched = await fetch(`${base}/api/todos/${id}`, { method: "PATCH", body: JSON.stringify({ done: true }) });
     assert.equal((await patched.json()).done, true);
-    const html = await (await fetch(`${base}/`)).text();
-    assert.match(html, /&#60;b&#62;ship/); // escaped
+    assert.equal((await (await fetch(`${base}/api/todos`)).json())[0].title, "<b>ship</b>"); // stored as given; the web escapes it
     assert.equal((await fetch(`${base}/api/todos`, { method: "POST", body: "{}" })).status, 400);
     assert.equal((await fetch(`${base}/nope`)).status, 404);
   }));
@@ -63,7 +62,7 @@ test("store filters", () => {
   assert.equal(s.list("done").length, 1);
   assert.equal(s.list("all").length, 2);
   assert.equal(s.list().length, 2);
-  assert.equal(s.remaining(), 1);
+  assert.deepEqual(s.stats(), { total: 2, remaining: 1, done: 1 });
   assert.throws(() => s.list("bogus"), /invalid filter/);
 });
 
@@ -80,27 +79,26 @@ test("API filter", () =>
     assert.ok((await bad.json()).error);
   }));
 
-test("page counter and filters", () =>
+test("stats endpoint", () =>
   withServer(async (base) => {
-    const page = async (q = "") => (await fetch(`${base}/${q}`)).text();
-    assert.match(await page(), /0 items left/);
+    const stats = async () => (await fetch(`${base}/api/stats`)).json();
+    assert.deepEqual(await stats(), { total: 0, remaining: 0, done: 0 });
     await seed(base, ["one", "two", "three"], [0]);
-    assert.match(await page(), /2 items left/);
-    const done = await page("?filter=done");
-    assert.match(done, /2 items left/);
-    assert.match(done, /one/);
-    assert.doesNotMatch(done, /two/);
-    const active = await page("?filter=active");
-    assert.match(active, /<a href="\/\?filter=active" class="selected"/);
-    assert.doesNotMatch(active, /<a href="\/\?filter=all" class="selected"/);
-    assert.match(await page(), /<a href="\/\?filter=all" class="selected"/);
-    const res = await fetch(`${base}/?filter=zzz`);
-    assert.equal(res.status, 200);
-    assert.match(await res.text(), /<a href="\/\?filter=all" class="selected"/);
+    assert.deepEqual(await stats(), { total: 3, remaining: 2, done: 1 });
   }));
 
-test("singular item count", () =>
+test("serves the static frontend and nothing else", () =>
   withServer(async (base) => {
-    await seed(base, ["solo"]);
-    assert.match(await (await fetch(`${base}/`)).text(), /1 item left/);
+    const page = await fetch(`${base}/`);
+    assert.equal(page.status, 200);
+    assert.match(page.headers.get("content-type"), /text\/html/);
+    assert.match(await page.text(), /<script type="module" src="\/main.js">/);
+    for (const p of ["/main.js", "/render.js"]) {
+      const r = await fetch(base + p);
+      assert.equal(r.status, 200);
+      assert.match(r.headers.get("content-type"), /javascript/);
+    }
+    assert.equal((await fetch(`${base}/style.css`)).status, 200);
+    assert.equal((await fetch(`${base}/../package.json`)).status, 404);
+    assert.equal((await fetch(`${base}/index.html`)).status, 404);
   }));

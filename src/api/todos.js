@@ -15,8 +15,9 @@ export function createStore() {
         .filter((t) => !needle || t.title.toLowerCase().includes(needle))
         .map((t) => ({ ...t }));
     },
-    remaining() {
-      return items.filter((t) => !t.done).length;
+    stats() {
+      const remaining = items.filter((t) => !t.done).length;
+      return { total: items.length, remaining, done: items.length - remaining };
     },
     add(title) {
       const clean = String(title ?? "").trim();
