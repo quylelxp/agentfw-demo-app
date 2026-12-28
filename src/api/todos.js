@@ -1,37 +1,51 @@
 // In-memory todo store. Data resets when the process restarts (demo app).
-export const FILTERS = ["all", "active", "done"];
+export const FILTERS = ["all", "active", "done", "overdue"];
 export const MAX_QUERY = 100;
 
-export function createStore() {
+const DUE_ERROR = "due must be a date in YYYY-MM-DD format";
+
+// parseDue returns a validated YYYY-MM-DD string, or null when no due date is given.
+function parseDue(v) {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(v)) throw new Error(DUE_ERROR);
+  const d = new Date(`${v}T00:00:00Z`);
+  if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== v) throw new Error(DUE_ERROR);
+  return v;
+}
+
+export function createStore({ today = () => new Date().toISOString().slice(0, 10) } = {}) {
   const items = [];
   let nextId = 1;
+  const isOverdue = (t) => t.due !== null && t.due < today() && !t.done;
+  const view = (t) => ({ ...t, overdue: isOverdue(t) });
   return {
     list(filter = "all", q = "") {
       if (!FILTERS.includes(filter)) throw new Error("invalid filter");
       const needle = String(q ?? "").trim().toLowerCase();
       if (needle.length > MAX_QUERY) throw new Error(`search is too long (max ${MAX_QUERY})`);
       return items
-        .filter((t) => filter === "all" || (filter === "done") === t.done)
+        .filter((t) => (filter === "overdue" ? isOverdue(t) : filter === "all" || (filter === "done") === t.done))
         .filter((t) => !needle || t.title.toLowerCase().includes(needle))
-        .map((t) => ({ ...t }));
+        .map(view);
     },
     stats() {
       const remaining = items.filter((t) => !t.done).length;
       return { total: items.length, remaining, done: items.length - remaining };
     },
-    add(title) {
+    add(title, due) {
       const clean = String(title ?? "").trim();
       if (!clean) throw new Error("title is required");
       if (clean.length > 200) throw new Error("title is too long (max 200)");
-      const item = { id: nextId++, title: clean, done: false, createdAt: new Date().toISOString() };
+      const parsedDue = parseDue(due);
+      const item = { id: nextId++, title: clean, done: false, createdAt: new Date().toISOString(), due: parsedDue };
       items.push(item);
-      return { ...item };
+      return view(item);
     },
     setDone(id, done) {
       const item = items.find((t) => t.id === id);
       if (!item) return null;
       item.done = Boolean(done);
-      return { ...item };
+      return view(item);
     },
   };
 }

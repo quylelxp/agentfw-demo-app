@@ -39,7 +39,7 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
       if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, store.list(parseFilter(url), parseQuery(url)));
       if (req.method === "POST" && url.pathname === "/api/todos") {
         const body = await readJSON(req);
-        return json(res, 201, store.add(body.title));
+        return json(res, 201, store.add(body.title, body.due));
       }
       const m = url.pathname.match(/^\/api\/todos\/(\d+)$/);
       if (req.method === "PATCH" && m) {
