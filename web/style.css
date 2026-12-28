@@ -12,3 +12,6 @@ li.empty { color: #888; }
 #filters a { margin-right: .75rem; color: #555; text-decoration: none; }
 #filters a.selected { font-weight: bold; color: #1d1d1f; background: #e4e4e8; padding: .1rem .4rem; border-radius: 4px; }
 footer { margin-top: 2rem; font-size: .8rem; color: #888; }
+li.overdue { border-left: 3px solid #b00020; padding-left: .5rem; }
+li.overdue time { color: #b00020; font-weight: bold; }
+time { margin-left: .5rem; font-size: .85rem; color: #666; }

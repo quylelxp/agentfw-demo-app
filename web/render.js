@@ -1,5 +1,5 @@
 // Pure render functions: data in, HTML string out. No DOM access, so tests run them under Node.
-export const FILTERS = [["all", "All"], ["active", "Active"], ["done", "Done"]];
+export const FILTERS = [["all", "All"], ["active", "Active"], ["done", "Done"], ["overdue", "Overdue"]];
 export const MAX_QUERY = 100;
 const COMMIT_URL = "https://github.com/quylelxp/agentfw-demo-app/commit/";
 
@@ -31,7 +31,11 @@ export function renderFilters(view) {
 export function renderTodos(todos) {
   if (!todos.length) return `<li class="empty">Nothing here.</li>`;
   return todos
-    .map((t) => `<li class="${t.done ? "done" : ""}"><label><input type="checkbox" data-id="${Number(t.id)}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label></li>`)
+    .map((t) => {
+      const cls = [t.done ? "done" : "", t.overdue === true ? "overdue" : ""].filter(Boolean).join(" ");
+      const due = t.due ? ` <time datetime="${esc(t.due)}">due ${esc(t.due)}</time>` : "";
+      return `<li class="${cls}"><label><input type="checkbox" data-id="${Number(t.id)}" ${t.done ? "checked" : ""}> ${esc(t.title)}</label>${due}</li>`;
+    })
     .join("\n");
 }
 
