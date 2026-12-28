@@ -79,7 +79,7 @@ N/A - no new component or flow topology; see §6 flow.
 |---|---|---|
 | D-01 | Server computes `overdue` and returns it | AC-3: server date in UTC; avoids client-clock/time zone drift |
 | D-02 | Store `due` as the validated string | Dates only, no time; ISO strings compare correctly with `<` |
-| D-03 | `createStore({ today })` injects clock `() => "YYYY-MM-DD"`, default `new Date().toISOString().slice(0,10)` | Deterministic tests without fake timers |
+| D-03 | `createStore({ today = () => new Date().toISOString().slice(0, 10) } = {})`: injectable clock returning `YYYY-MM-DD`; the outer `= {}` keeps existing `createStore()` calls working [V src/api/app.js:31] | Deterministic tests without fake timers |
 | D-04 | Validate in store (`add`), thrown `Error` becomes 400 via existing catch | Same pattern as title validation [V src/api/app.js:56-58] |
 ### 4.4 New components justification
 N/A - no new component.
@@ -176,7 +176,7 @@ N/A - in-memory demo.
 ## 11. Implementation Handoff
 ### 11.1 Work Packages
 **WP-BE** (`server.js`, `src/api/**`, `test/api/**`):
-- `todos.js`: `FILTERS` + `overdue`; `createStore({ today })`; `parseDue`; `add(title, due)`; `view()` on every returned item; overdue filter.
+- `todos.js`: `FILTERS` + `overdue`; `createStore({ today = ... } = {})` per D-03; `parseDue`; `add(title, due)`; `view()` on every returned item; overdue filter.
 - `app.js`: `store.add(body.title, body.due)`. No new routes or static files.
 - Tests (`test/api/due.test.js`, injected clock): see §11.2 TS-01..TS-08.
 
@@ -197,7 +197,7 @@ N/A - in-memory demo.
 | TS-03 | AC-3 | API, clock fixed to `2026-06-15`: due `2026-06-14` -> overdue; `2026-06-15` and `2026-06-16` -> not; done todo with past due -> not overdue; no due -> not |
 | TS-04 | AC-3 | API: `filter=overdue` returns only overdue, not-done todos |
 | TS-05 | AC-4 | API: `filter=overdue&q=milk` returns only the overdue todo with "milk"; non-matching overdue and matching non-overdue excluded |
-| TS-06 | AC-5, FR-04 | API: each of `2026-02-30`, `tomorrow`, `123`, `2026-1-5`, `""`, `null`-ish variants (object, boolean) -> 400 with message; `GET /api/todos` shows nothing stored; valid leap day `2028-02-29` accepted, `2027-02-29` rejected |
+| TS-06 | AC-5, FR-04 | API: each of `2026-02-30`, `tomorrow`, `123`, `2026-1-5`, `""`, `true`, `{}`, `[]` -> 400 with message (`null` and omitted `due` are valid, see TS-02); `GET /api/todos` shows nothing stored; valid leap day `2028-02-29` accepted, `2027-02-29` rejected |
 | TS-07 | FR-04 | API: PATCH response includes `due` and `overdue`; marking done clears `overdue` |
 | TS-08 | regression | Existing `npm test`, `/healthz`, `/api/version`, search and filter tests pass |
 | TS-09 | AC-1, FR-02 | render: `renderTodos` shows the due date in a `<time>` |
