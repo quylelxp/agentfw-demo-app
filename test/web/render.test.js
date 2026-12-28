@@ -47,3 +47,26 @@ test("filters: selected one marked, links keep q", () => {
 test("esc covers all HTML-special characters", () => {
   assert.equal(esc(`&<>"'`), "&#38;&#60;&#62;&#34;&#39;");
 });
+
+test("todos: due date shown in <time>, none when null or missing", () => {
+  const html = renderTodos([{ id: 1, title: "a", done: false, due: "2026-12-01", overdue: false }, { id: 2, title: "b", done: false, due: null, overdue: false }, { id: 3, title: "c", done: false }]);
+  assert.match(html, /<time datetime="2026-12-01">due 2026-12-01<\/time>/);
+  assert.equal(html.match(/<time/g).length, 1);
+});
+
+test("todos: overdue class only when overdue is true", () => {
+  assert.match(renderTodos([{ id: 1, title: "a", done: false, due: "2020-01-01", overdue: true }]), /<li class="overdue">/);
+  assert.doesNotMatch(renderTodos([{ id: 1, title: "a", done: false, due: "2020-01-01", overdue: false }]), /overdue/);
+  assert.doesNotMatch(renderTodos([{ id: 1, title: "a", done: false, due: "2020-01-01" }]), /class="overdue/);
+});
+
+test("todos: due is escaped", () => {
+  const html = renderTodos([{ id: 1, title: "a", done: false, due: "<script>", overdue: false }]);
+  assert.ok(!html.includes("<script>"));
+});
+
+test("filters: Overdue link, combines with q", () => {
+  assert.match(renderFilters({ filter: "overdue", q: "milk" }), /<a href="\?filter=overdue&#38;q=milk" class="selected" aria-current="true">Overdue<\/a>/);
+  assert.deepEqual(parseView("?filter=overdue&q=milk"), { filter: "overdue", q: "milk" });
+  assert.equal(viewHref(parseView("?filter=overdue&q=milk")), "?filter=overdue&q=milk");
+});

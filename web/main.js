@@ -27,7 +27,9 @@ async function refresh() {
 $("add").addEventListener("submit", async (e) => {
   e.preventDefault();
   try {
-    await api("/api/todos", { method: "POST", body: JSON.stringify({ title: e.target.title.value }) });
+    const body = { title: e.target.title.value };
+    if (e.target.due.value) body.due = e.target.due.value;
+    await api("/api/todos", { method: "POST", body: JSON.stringify(body) });
     e.target.reset();
   } catch (err) {
     $("error").textContent = err.message;
