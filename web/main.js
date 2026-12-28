@@ -1,5 +1,5 @@
 // Browser entry: wires the DOM to the API. Rendering lives in render.js.
-import { parseView, renderCount, renderFilters, renderTodos, renderVersion, viewHref } from "./render.js";
+import { parseView, renderFilters, renderStatus, renderTodos, renderVersion, viewHref } from "./render.js";
 
 let editingId = null;
 const $ = (id) => document.getElementById(id);
@@ -16,7 +16,7 @@ async function refresh() {
   try {
     const [todos, stats] = await Promise.all([api(`/api/todos?${params}`), api("/api/stats")]);
     $("list").innerHTML = renderTodos(todos, editingId);
-    $("count").textContent = renderCount(stats.remaining);
+    $("count").textContent = renderStatus(stats);
     $("error").textContent = "";
   } catch (e) {
     $("error").textContent = e.message;

@@ -24,6 +24,14 @@ export function renderCount(remaining) {
   return `${remaining} ${remaining === 1 ? "item" : "items"} left`;
 }
 
+export function renderProgress({ done, total }) {
+  return `${done} of ${total} done`;
+}
+
+export function renderStatus(stats) {
+  return `${renderCount(stats.remaining)} · ${renderProgress(stats)}`;
+}
+
 export function renderFilters(view) {
   return FILTERS.map(([f, label]) =>
     `<a href="${esc(viewHref({ ...view, filter: f }))}"${f === view.filter ? ' class="selected" aria-current="true"' : ""}>${label}</a>`).join(" ");
