@@ -39,12 +39,12 @@ export function createApp({ version = "dev", store = createStore() } = {}) {
       if (req.method === "GET" && url.pathname === "/api/todos") return json(res, 200, store.list(parseFilter(url), parseQuery(url)));
       if (req.method === "POST" && url.pathname === "/api/todos") {
         const body = await readJSON(req);
-        return json(res, 201, store.add(body.title, body.due));
+        return json(res, 201, store.add(body.title, body.due, body.note));
       }
       const m = url.pathname.match(/^\/api\/todos\/(\d+)$/);
       if (req.method === "PATCH" && m) {
         const body = await readJSON(req);
-        const item = store.setDone(Number(m[1]), body.done);
+        const item = store.update(Number(m[1]), body);
         return item ? json(res, 200, item) : json(res, 404, { error: "not found" });
       }
       const file = req.method === "GET" && STATIC[url.pathname];
