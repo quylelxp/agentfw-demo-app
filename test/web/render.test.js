@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { esc, parseView, renderCount, renderFilters, renderTodos, renderVersion, viewHref } from "../../web/render.js";
+import { esc, parseView, renderCount, renderFilters, renderNoteEditor, renderTodos, renderVersion, viewHref } from "../../web/render.js";
 
 const SHA = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
 
@@ -69,4 +69,36 @@ test("filters: Overdue link, combines with q", () => {
   assert.match(renderFilters({ filter: "overdue", q: "milk" }), /<a href="\?filter=overdue&#38;q=milk" class="selected" aria-current="true">Overdue<\/a>/);
   assert.deepEqual(parseView("?filter=overdue&q=milk"), { filter: "overdue", q: "milk" });
   assert.equal(viewHref(parseView("?filter=overdue&q=milk")), "?filter=overdue&q=milk");
+});
+
+test("todos: note shown under the title, escaped, line breaks kept as text", () => {
+  const html = renderTodos([{ id: 1, title: "a", done: false, note: "line1\nline2 <img src=x onerror=alert(1)>&\"'" }]);
+  assert.match(html, /<div class="note">line1\nline2 &#60;img src=x onerror=alert\(1\)&#62;&#38;&#34;&#39;<\/div>/);
+  assert.doesNotMatch(html, /<img|<br/);
+});
+
+test("todos: no note markup when note is null or missing", () => {
+  const html = renderTodos([{ id: 1, title: "a", done: false, note: null }, { id: 2, title: "b", done: false }]);
+  assert.doesNotMatch(html, /class="note"/);
+  assert.equal(html.match(/Add note/g).length, 2);
+});
+
+test("todos: edit button label depends on note, editor only for editingId", () => {
+  const todos = [{ id: 1, title: "a", done: false, note: "n1" }, { id: 2, title: "b", done: false, note: null }];
+  const plain = renderTodos(todos);
+  assert.match(plain, /data-edit-note data-id="1">Edit note</);
+  assert.match(plain, /data-edit-note data-id="2">Add note</);
+  assert.doesNotMatch(plain, /note-edit/);
+  const editing = renderTodos(todos, 1);
+  assert.equal(editing.match(/<form class="note-edit"/g).length, 1);
+  assert.match(editing, /<form class="note-edit" data-id="1"><textarea name="note" maxlength="500" aria-label="Note">n1<\/textarea>/);
+  assert.match(editing, /data-edit-note data-id="2">Add note</);
+  assert.doesNotMatch(editing, /data-edit-note data-id="1"/);
+});
+
+test("note editor: prefilled content is escaped", () => {
+  const html = renderNoteEditor({ id: 3, note: "</textarea><script>x</script>" });
+  assert.doesNotMatch(html, /<script/);
+  assert.match(html, /&#60;\/textarea&#62;/);
+  assert.match(renderNoteEditor({ id: 3, note: null }), /><\/textarea>/);
 });
